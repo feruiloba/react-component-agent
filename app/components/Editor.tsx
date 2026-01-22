@@ -69,23 +69,16 @@ export default function Editor({ loadedComponent }: EditorProps) {
     }
   }, [loadedComponent, setMessages]);
 
-  // Format translations for the AI
+  // Format translations for the AI (only send keys and English values to save tokens)
   const formatTranslationsForAI = () => {
     if (translations.length === 0) return '';
 
     const formatted = translations.reduce((acc, entry) => {
-      acc[entry.key] = {
-        en: entry.en,
-        es: entry.es,
-        fr: entry.fr,
-        de: entry.de,
-        ja: entry.ja,
-        zh: entry.zh
-      };
+      acc[entry.key] = entry.en;
       return acc;
-    }, {} as Record<string, Record<string, string>>);
+    }, {} as Record<string, string>);
 
-    return `\n\nAVAILABLE TRANSLATIONS (use these for all text content):\n\`\`\`json\n${JSON.stringify(formatted, null, 2)}\n\`\`\`\n\nUse the t() helper pattern shown in the system prompt to access these translations.`;
+    return `\n\nAVAILABLE TRANSLATION KEYS (use with t() from './translations'):\n\`\`\`json\n${JSON.stringify(formatted, null, 2)}\n\`\`\``;
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -111,6 +104,15 @@ export default function Editor({ loadedComponent }: EditorProps) {
 
   const generateId = () => Date.now().toString() + Math.random().toString(36).substring(2, 11);
 
+  const refreshSavedComponents = async () => {
+    try {
+      const componentsData = await db.getAll();
+      setSavedComponents(componentsData);
+    } catch (error) {
+      console.error('Failed to refresh saved components:', error);
+    }
+  };
+
   const handleSave = async () => {
     if (!componentName.trim()) return;
 
@@ -123,6 +125,7 @@ export default function Editor({ loadedComponent }: EditorProps) {
       });
       setShowSaveDialog(false);
       setCurrentComponentId(null);
+      await refreshSavedComponents();
     } catch (error) {
       console.error('Failed to save component:', error);
     }
@@ -138,6 +141,7 @@ export default function Editor({ loadedComponent }: EditorProps) {
         prompt: lastPrompt
       });
       setShowSaveDialog(false);
+      await refreshSavedComponents();
     } catch (error) {
       console.error('Failed to update component:', error);
     }
@@ -389,7 +393,7 @@ export default function Editor({ loadedComponent }: EditorProps) {
           </div>
         )}
         <div className="flex-1">
-          <ComponentPreview componentCode={currentComponent} />
+          <ComponentPreview componentCode={currentComponent} translations={translations} />
         </div>
       </div>
 

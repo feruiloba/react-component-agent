@@ -3,12 +3,14 @@
 import { useState, useEffect } from 'react';
 import { SandpackProvider, SandpackPreview } from '@codesandbox/sandpack-react';
 import LocaleSelector from './LocaleSelector';
+import { LocalizationEntry } from '../lib/database';
 
 interface ComponentPreviewProps {
   componentCode: string;
+  translations?: LocalizationEntry[];
 }
 
-export default function ComponentPreview({ componentCode }: ComponentPreviewProps) {
+export default function ComponentPreview({ componentCode, translations = [] }: ComponentPreviewProps) {
   const [processedCode, setProcessedCode] = useState<string>('');
   const [currentLocale, setCurrentLocale] = useState<string>('en');
 
@@ -84,6 +86,42 @@ export default function EmptyState() {
   );
 }`;
 
+  // Generate the translations helper file
+  const translationsCode = `
+let currentLocale = '${currentLocale}';
+
+const translations = ${JSON.stringify(
+    translations.reduce((acc, entry) => {
+      acc[entry.key] = {
+        en: entry.en,
+        es: entry.es,
+        fr: entry.fr,
+        de: entry.de,
+        ja: entry.ja,
+        zh: entry.zh
+      };
+      return acc;
+    }, {} as Record<string, Record<string, string>>)
+  )};
+
+export function t(key) {
+  return translations[key]?.[currentLocale] || translations[key]?.en || key;
+}
+
+export function setLocale(locale) {
+  currentLocale = locale;
+}
+
+// Listen for locale changes from parent
+if (typeof window !== 'undefined') {
+  window.addEventListener('message', (event) => {
+    if (event.data?.type === 'LOCALE_CHANGE') {
+      currentLocale = event.data.locale;
+    }
+  });
+}
+`;
+
   // Create a simple App component that renders the user's component
   const appCode = `import React from 'react';
 import Component from './Component';
@@ -147,12 +185,13 @@ export default function App() {
       
       <div className="flex-1 min-h-0" style={{ height: '100%', width: '100%' }}>
         <SandpackProvider
-          key={displayCode}
+          key={`${displayCode}-${currentLocale}`}
           template="react"
           theme="light"
           files={{
             '/App.js': appCode,
             '/Component.js': displayCode,
+            '/translations.js': translationsCode,
             '/styles.css': `
               @tailwind base;
               @tailwind components;

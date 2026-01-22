@@ -67,19 +67,17 @@ Your component will be rendered as: \`<Component {...demoProps} />\`
   \`const products = [{ name: 'Product 1', price: '$10' }, ...];\`
 
 ## Locale Support & Translations
-Components MUST use the provided translation data when available:
-- The user may provide a TRANSLATIONS object with keys and their translations for each locale
-- When translations are provided, use them for ALL text content (buttons, labels, titles, etc.)
-- Components receive the current \`locale\` prop automatically ('en', 'es', 'fr', 'de', 'ja', 'zh')
-- Components can listen for \`LOCALE_CHANGE\` messages via \`window.addEventListener('message', ...)\`
-- Message format: \`{ type: 'LOCALE_CHANGE', locale: 'es', timestamp: 1234567890 }\`
+Components MUST use the provided translation keys when available:
+- The user provides TRANSLATION KEYS with English values (e.g., \`"form.email": "Email Address"\`)
+- When translation keys are provided, use them for ALL text content (buttons, labels, titles, etc.)
+- Import the \`t\` function from './translations' - it handles locale switching automatically
+- Supported locales: en, es, fr, de, ja, zh
 
-When translations are provided, embed them directly in your component like this:
+When translation keys are provided, import and use the t() helper:
 \`\`\`
-const translations = { /* provided translations */ };
-const t = (key) => translations[key]?.[currentLocale] || translations[key]?.en || key;
+import { t } from './translations';
 \`\`\`
-Then use \`{t('button.submit')}\` for text content.
+Then use \`{t('form.email')}\` for text content. The t() function automatically returns the correct translation for the current locale.
 
 ## Technical Guidelines
 1. Create functional components using modern React patterns (hooks)
@@ -98,32 +96,10 @@ Then use \`{t('button.submit')}\` for text content.
 
 ## Example Component (with translations)
 \`\`\`jsx
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { t } from './translations';
 
-export default function ContactForm({ locale = 'en' }) {
-  const [currentLocale, setCurrentLocale] = useState(locale);
-
-  // Translations provided by the system - USE THESE for all text
-  const translations = {
-    'form.email': { en: 'Email Address', es: 'Dirección de correo', fr: 'Adresse e-mail' },
-    'button.submit': { en: 'Submit', es: 'Enviar', fr: 'Soumettre' },
-    'welcome.title': { en: 'Welcome', es: 'Bienvenido', fr: 'Bienvenue' }
-  };
-
-  // Translation helper - always use this for text content
-  const t = (key) => translations[key]?.[currentLocale] || translations[key]?.en || key;
-
-  // Listen for locale changes
-  useEffect(() => {
-    const handleMessage = (event) => {
-      if (event.data?.type === 'LOCALE_CHANGE') {
-        setCurrentLocale(event.data.locale);
-      }
-    };
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, []);
-
+export default function ContactForm() {
   return (
     <div className="p-6 max-w-md mx-auto bg-white rounded-lg shadow">
       <h2 className="text-xl font-bold mb-4">{t('welcome.title')}</h2>
