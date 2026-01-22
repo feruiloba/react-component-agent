@@ -16,20 +16,21 @@ export default function Home() {
     setCurrentPage('editor');
   }, []);
 
-  const handleComponentLoaded = useCallback(() => {
-    setLoadedComponent(null);
+  const handlePageChange = useCallback((page: 'editor' | 'localization' | 'components') => {
+    // Clear loaded component when navigating away from editor
+    if (page !== 'editor') {
+      setLoadedComponent(null);
+    }
+    setCurrentPage(page);
   }, []);
 
   return (
     <div className="flex h-screen">
-      <SideNav currentPage={currentPage} onPageChange={setCurrentPage} />
+      <SideNav currentPage={currentPage} onPageChange={handlePageChange} />
 
       <main className="flex-1 ml-64">
         {currentPage === 'editor' && (
-          <Editor
-            loadedComponent={loadedComponent}
-            onComponentLoaded={handleComponentLoaded}
-          />
+          <Editor loadedComponent={loadedComponent} />
         )}
         {currentPage === 'localization' && <LocalizationTable />}
         {currentPage === 'components' && (

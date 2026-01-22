@@ -7,29 +7,28 @@ import { ComponentDB, SavedComponent } from '../lib/database';
 
 interface EditorProps {
   loadedComponent?: SavedComponent | null;
-  onComponentLoaded?: () => void;
 }
 
-export default function Editor({ loadedComponent, onComponentLoaded }: EditorProps) {
+export default function Editor({ loadedComponent }: EditorProps) {
   const [input, setInput] = useState('');
   const { messages, sendMessage } = useChat();
-  const [currentComponent, setCurrentComponent] = useState<string>('');
-  const [componentName, setComponentName] = useState('');
-  const [currentComponentId, setCurrentComponentId] = useState<string | null>(null);
+  // Initialize state from loadedComponent if provided (for when component mounts with data)
+  const [currentComponent, setCurrentComponent] = useState<string>(() => loadedComponent?.code || '');
+  const [componentName, setComponentName] = useState(() => loadedComponent?.name || '');
+  const [currentComponentId, setCurrentComponentId] = useState<string | null>(() => loadedComponent?.id || null);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
-  const [lastPrompt, setLastPrompt] = useState('');
+  const [lastPrompt, setLastPrompt] = useState(() => loadedComponent?.prompt || '');
   const db = ComponentDB.getInstance();
-  
-  // Load component when passed via props
+
+  // Also handle loadedComponent changes after mount (e.g., loading a different component)
   useEffect(() => {
     if (loadedComponent) {
-      setCurrentComponent(loadedComponent.code);
-      setComponentName(loadedComponent.name);
-      setCurrentComponentId(loadedComponent.id);
-      setLastPrompt(loadedComponent.prompt);
-      onComponentLoaded?.();
+      setCurrentComponent(loadedComponent.code || '');
+      setComponentName(loadedComponent.name || '');
+      setCurrentComponentId(loadedComponent.id || null);
+      setLastPrompt(loadedComponent.prompt || '');
     }
-  }, [loadedComponent, onComponentLoaded]);
+  }, [loadedComponent]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
