@@ -96,6 +96,16 @@ export default function App() {
       { label: 'Services', href: '#services' },
       { label: 'Contact', href: '#contact' }
     ],
+    products: [
+      { name: 'Product 1', price: '$29.99', description: 'A great product', image: 'https://via.placeholder.com/150' },
+      { name: 'Product 2', price: '$49.99', description: 'An amazing product', image: 'https://via.placeholder.com/150' },
+      { name: 'Product 3', price: '$19.99', description: 'A wonderful product', image: 'https://via.placeholder.com/150' }
+    ],
+    users: [
+      { name: 'John Doe', email: 'john@example.com', avatar: 'https://via.placeholder.com/50', role: 'Admin' },
+      { name: 'Jane Smith', email: 'jane@example.com', avatar: 'https://via.placeholder.com/50', role: 'User' },
+      { name: 'Bob Wilson', email: 'bob@example.com', avatar: 'https://via.placeholder.com/50', role: 'Editor' }
+    ],
     children: 'Click me',
     onClick: () => console.log('Button clicked!'),
     title: 'Demo Title',
