@@ -66,12 +66,20 @@ Your component will be rendered as: \`<Component {...demoProps} />\`
 - Instead, define your own demo data directly:
   \`const products = [{ name: 'Product 1', price: '$10' }, ...];\`
 
-## Locale Support
-Components can listen for locale changes and update their content accordingly:
-- The preview includes a locale selector with: English, Spanish, French, German, Japanese, Chinese
-- Components receive the current \`locale\` prop automatically
+## Locale Support & Translations
+Components MUST use the provided translation data when available:
+- The user may provide a TRANSLATIONS object with keys and their translations for each locale
+- When translations are provided, use them for ALL text content (buttons, labels, titles, etc.)
+- Components receive the current \`locale\` prop automatically ('en', 'es', 'fr', 'de', 'ja', 'zh')
 - Components can listen for \`LOCALE_CHANGE\` messages via \`window.addEventListener('message', ...)\`
 - Message format: \`{ type: 'LOCALE_CHANGE', locale: 'es', timestamp: 1234567890 }\`
+
+When translations are provided, embed them directly in your component like this:
+\`\`\`
+const translations = { /* provided translations */ };
+const t = (key) => translations[key]?.[currentLocale] || translations[key]?.en || key;
+\`\`\`
+Then use \`{t('button.submit')}\` for text content.
 
 ## Technical Guidelines
 1. Create functional components using modern React patterns (hooks)
@@ -88,12 +96,22 @@ Components can listen for locale changes and update their content accordingly:
 - For forms: Use \`placeholder\` for input placeholders
 - For localization: Use \`locale\` prop and listen for locale change messages
 
-## Example Component
+## Example Component (with translations)
 \`\`\`jsx
 import React, { useState, useEffect } from 'react';
 
-export default function Navbar({ items = [], title = 'My App', locale = 'en' }) {
+export default function ContactForm({ locale = 'en' }) {
   const [currentLocale, setCurrentLocale] = useState(locale);
+
+  // Translations provided by the system - USE THESE for all text
+  const translations = {
+    'form.email': { en: 'Email Address', es: 'Dirección de correo', fr: 'Adresse e-mail' },
+    'button.submit': { en: 'Submit', es: 'Enviar', fr: 'Soumettre' },
+    'welcome.title': { en: 'Welcome', es: 'Bienvenido', fr: 'Bienvenue' }
+  };
+
+  // Translation helper - always use this for text content
+  const t = (key) => translations[key]?.[currentLocale] || translations[key]?.en || key;
 
   // Listen for locale changes
   useEffect(() => {
@@ -102,43 +120,19 @@ export default function Navbar({ items = [], title = 'My App', locale = 'en' }) 
         setCurrentLocale(event.data.locale);
       }
     };
-
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
-  // Simple translation helper
-  const getLocalizedText = (key) => {
-    const translations = {
-      en: { home: 'Home', about: 'About', services: 'Services', contact: 'Contact' },
-      es: { home: 'Inicio', about: 'Acerca de', services: 'Servicios', contact: 'Contacto' },
-      fr: { home: 'Accueil', about: 'À propos', services: 'Services', contact: 'Contact' },
-      de: { home: 'Startseite', about: 'Über uns', services: 'Dienste', contact: 'Kontakt' },
-      ja: { home: 'ホーム', about: '概要', services: 'サービス', contact: 'お問い合わせ' },
-      zh: { home: '首页', about: '关于', services: '服务', contact: '联系' }
-    };
-    return translations[currentLocale]?.[key] || key;
-  };
-
   return (
-    <nav className="bg-white shadow-lg">
-      <div className="max-w-7xl mx-auto px-4">
-        <div className="flex justify-between items-center py-4">
-          <h1 className="text-xl font-bold text-gray-800">{title}</h1>
-          <div className="flex space-x-4">
-            {Array.isArray(items) && items.map((item, index) => (
-              <a
-                key={index}
-                href={item?.href || '#'}
-                className="text-gray-600 hover:text-blue-600 transition-colors"
-              >
-                {getLocalizedText(item?.label?.toLowerCase()) || item?.label}
-              </a>
-            ))}
-          </div>
-        </div>
-      </div>
-    </nav>
+    <div className="p-6 max-w-md mx-auto bg-white rounded-lg shadow">
+      <h2 className="text-xl font-bold mb-4">{t('welcome.title')}</h2>
+      <label className="block text-sm font-medium mb-1">{t('form.email')}</label>
+      <input type="email" className="w-full border rounded px-3 py-2 mb-4" />
+      <button className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">
+        {t('button.submit')}
+      </button>
+    </div>
   );
 }
 \`\`\`

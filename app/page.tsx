@@ -28,7 +28,7 @@ export default function Home() {
     <div className="flex h-screen">
       <SideNav currentPage={currentPage} onPageChange={handlePageChange} />
 
-      <main className="flex-1 ml-64">
+      <main className="flex-1 ml-64 h-screen overflow-hidden">
         {currentPage === 'editor' && (
           <Editor loadedComponent={loadedComponent} />
         )}

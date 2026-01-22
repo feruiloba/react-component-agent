@@ -3,7 +3,7 @@
 import { useChat } from '@ai-sdk/react';
 import { useState, useEffect } from 'react';
 import ComponentPreview from './ComponentPreview';
-import { ComponentDB, SavedComponent } from '../lib/database';
+import { ComponentDB, LocalizationDB, SavedComponent, LocalizationEntry } from '../lib/database';
 
 interface EditorProps {
   loadedComponent?: SavedComponent | null;
@@ -18,7 +18,22 @@ export default function Editor({ loadedComponent }: EditorProps) {
   const [currentComponentId, setCurrentComponentId] = useState<string | null>(() => loadedComponent?.id || null);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [lastPrompt, setLastPrompt] = useState(() => loadedComponent?.prompt || '');
+  const [translations, setTranslations] = useState<LocalizationEntry[]>([]);
   const db = ComponentDB.getInstance();
+  const localizationDb = LocalizationDB.getInstance();
+
+  // Fetch localization data on mount
+  useEffect(() => {
+    const fetchTranslations = async () => {
+      try {
+        const data = await localizationDb.getAll();
+        setTranslations(data);
+      } catch (error) {
+        console.error('Failed to fetch translations:', error);
+      }
+    };
+    fetchTranslations();
+  }, []);
 
   // Also handle loadedComponent changes after mount (e.g., loading a different component)
   useEffect(() => {
@@ -30,15 +45,39 @@ export default function Editor({ loadedComponent }: EditorProps) {
     }
   }, [loadedComponent]);
 
+  // Format translations for the AI
+  const formatTranslationsForAI = () => {
+    if (translations.length === 0) return '';
+
+    const formatted = translations.reduce((acc, entry) => {
+      acc[entry.key] = {
+        en: entry.en,
+        es: entry.es,
+        fr: entry.fr,
+        de: entry.de,
+        ja: entry.ja,
+        zh: entry.zh
+      };
+      return acc;
+    }, {} as Record<string, Record<string, string>>);
+
+    return `\n\nAVAILABLE TRANSLATIONS (use these for all text content):\n\`\`\`json\n${JSON.stringify(formatted, null, 2)}\n\`\`\`\n\nUse the t() helper pattern shown in the system prompt to access these translations.`;
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (input.trim()) {
       setLastPrompt(input);
       // Include current component as context only if chat is empty (e.g., component was just loaded)
       const needsContext = currentComponent && messages.length === 0;
-      const messageText = needsContext
-        ? `Here is my current component:\n\n\`\`\`jsx\n${currentComponent}\n\`\`\`\n\nUser request: ${input}`
-        : input;
+      const translationsContext = formatTranslationsForAI();
+
+      let messageText = input;
+      if (needsContext) {
+        messageText = `Here is my current component:\n\n\`\`\`jsx\n${currentComponent}\n\`\`\`\n\nUser request: ${input}`;
+      }
+      messageText += translationsContext;
+
       sendMessage({
         text: messageText
       });
