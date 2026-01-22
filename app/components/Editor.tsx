@@ -1,7 +1,7 @@
 'use client';
 
 import { useChat } from '@ai-sdk/react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import ComponentPreview from './ComponentPreview';
 import { ComponentDB, LocalizationDB, SavedComponent, LocalizationEntry } from '../lib/database';
 
@@ -19,6 +19,7 @@ export default function Editor({ loadedComponent }: EditorProps) {
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [lastPrompt, setLastPrompt] = useState(() => loadedComponent?.prompt || '');
   const [translations, setTranslations] = useState<LocalizationEntry[]>([]);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const db = ComponentDB.getInstance();
   const localizationDb = LocalizationDB.getInstance();
 
@@ -34,6 +35,11 @@ export default function Editor({ loadedComponent }: EditorProps) {
     };
     fetchTranslations();
   }, []);
+
+  // Auto-scroll to bottom when messages change
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
   // Also handle loadedComponent changes after mount (e.g., loading a different component)
   useEffect(() => {
@@ -197,8 +203,8 @@ export default function Editor({ loadedComponent }: EditorProps) {
               <div key={message.id} className="mb-6">
                 <div className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-3xl rounded-lg px-4 py-3 ${
-                    message.role === 'user' 
-                      ? 'bg-blue-500 text-white ml-12' 
+                    message.role === 'user'
+                      ? 'bg-blue-500 text-white ml-12'
                       : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white mr-12'
                   }`}>
                     <div className="text-sm font-medium mb-1">
@@ -218,6 +224,7 @@ export default function Editor({ loadedComponent }: EditorProps) {
                 </div>
               </div>
             ))}
+            <div ref={messagesEndRef} />
           </div>
         </div>
         
@@ -251,7 +258,7 @@ export default function Editor({ loadedComponent }: EditorProps) {
                 <button
                   type="submit"
                   disabled={!input.trim()}
-                  className="mr-2 mb-2 p-3 bg-blue-500 hover:bg-blue-600 disabled:bg-zinc-300 dark:disabled:bg-zinc-600 text-white rounded-xl transition-colors duration-200 disabled:cursor-not-allowed"
+                  className="mr-2 mb-2 p-3 bg-blue-500 hover:bg-blue-600 disabled:bg-zinc-300 dark:disabled:bg-zinc-600 text-white rounded-xl transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed"
                 >
                   <svg
                     width="20"
@@ -283,7 +290,7 @@ export default function Editor({ loadedComponent }: EditorProps) {
             </span>
             <button
               onClick={() => setShowSaveDialog(true)}
-              className="flex items-center gap-2 px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
+              className="flex items-center gap-2 px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors cursor-pointer"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
@@ -323,7 +330,7 @@ export default function Editor({ loadedComponent }: EditorProps) {
                   setShowSaveDialog(false);
                   if (!currentComponentId) setComponentName('');
                 }}
-                className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -332,14 +339,14 @@ export default function Editor({ loadedComponent }: EditorProps) {
                   <button
                     onClick={handleSaveAsNew}
                     disabled={!componentName.trim()}
-                    className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 disabled:bg-gray-400 cursor-pointer disabled:cursor-not-allowed transition-colors"
                   >
                     Save as New
                   </button>
                   <button
                     onClick={handleUpdate}
                     disabled={!componentName.trim()}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 cursor-pointer disabled:cursor-not-allowed transition-colors"
                   >
                     Update
                   </button>
@@ -348,7 +355,7 @@ export default function Editor({ loadedComponent }: EditorProps) {
                 <button
                   onClick={handleSave}
                   disabled={!componentName.trim()}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed transition-colors"
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 cursor-pointer disabled:cursor-not-allowed transition-colors"
                 >
                   Save
                 </button>

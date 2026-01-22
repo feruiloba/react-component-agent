@@ -132,9 +132,9 @@ export default function LocalizationTable() {
             {error}
           </div>
           <div className="mt-4">
-            <button 
-              onClick={() => window.location.reload()} 
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            <button
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
             >
               Retry
             </button>
@@ -153,7 +153,7 @@ export default function LocalizationTable() {
             Localization <span className="text-sm font-normal text-gray-500">({entries.length} keys)</span>
           </h1>
           <button
-            className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors cursor-pointer"
             onClick={handleAddEntry}
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -234,7 +234,7 @@ export default function LocalizationTable() {
                 ))}
                 <td className="px-3 py-2">
                   <button
-                    className="p-1 text-gray-400 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400 transition-colors"
+                    className="p-1 text-gray-400 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400 transition-colors cursor-pointer"
                     onClick={() => handleDeleteEntry(entry.id)}
                     title="Delete entry"
                   >

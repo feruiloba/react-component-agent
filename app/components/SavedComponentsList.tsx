@@ -12,6 +12,43 @@ export default function SavedComponentsList({ onLoadComponent }: SavedComponents
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; field: 'name' | 'prompt' } | null>(null);
+  const [editValue, setEditValue] = useState('');
+
+  const handleStartEdit = (id: string, field: 'name' | 'prompt', value: string) => {
+    setEditing({ id, field });
+    setEditValue(value || '');
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editing) return;
+    const db = ComponentDB.getInstance();
+    try {
+      await db.update(editing.id, { [editing.field]: editValue });
+      setComponents(prev => prev.map(c =>
+        c.id === editing.id ? { ...c, [editing.field]: editValue } : c
+      ));
+      setEditing(null);
+      setEditValue('');
+    } catch (err) {
+      console.error('Failed to update component:', err);
+      setError(err instanceof Error ? err.message : 'Failed to update component');
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditing(null);
+    setEditValue('');
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSaveEdit();
+    } else if (e.key === 'Escape') {
+      handleCancelEdit();
+    }
+  };
 
   const loadComponents = useCallback(async () => {
     const db = ComponentDB.getInstance();
@@ -45,7 +82,11 @@ export default function SavedComponentsList({ onLoadComponent }: SavedComponents
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return 'Unknown date';
-    return new Date(dateString).toLocaleDateString('en-US', {
+    // SQLite stores dates as UTC, append 'Z' if not present to ensure proper parsing
+    const normalizedDate = dateString.includes('Z') || dateString.includes('+')
+      ? dateString
+      : dateString + 'Z';
+    return new Date(normalizedDate).toLocaleString(undefined, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -81,7 +122,7 @@ export default function SavedComponentsList({ onLoadComponent }: SavedComponents
           <div className="mt-4">
             <button
               onClick={() => loadComponents()}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
             >
               Retry
             </button>
@@ -127,15 +168,31 @@ export default function SavedComponentsList({ onLoadComponent }: SavedComponents
                 className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:shadow-lg transition-shadow"
               >
                 <div className="flex items-start justify-between mb-3">
-                  <h3 className="font-semibold text-gray-900 dark:text-white truncate flex-1 mr-2">
-                    {component.name}
-                  </h3>
+                  {editing?.id === component.id && editing?.field === 'name' ? (
+                    <input
+                      type="text"
+                      value={editValue}
+                      onChange={(e) => setEditValue(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      onBlur={handleSaveEdit}
+                      className="flex-1 mr-2 px-2 py-1 text-sm font-semibold bg-white dark:bg-gray-700 border border-blue-300 dark:border-blue-600 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      autoFocus
+                    />
+                  ) : (
+                    <h3
+                      className="font-semibold text-gray-900 dark:text-white truncate flex-1 mr-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded px-1 -mx-1"
+                      onClick={() => handleStartEdit(component.id, 'name', component.name)}
+                      title="Click to edit name"
+                    >
+                      {component.name}
+                    </h3>
+                  )}
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       setDeleteConfirm(component.id);
                     }}
-                    className="p-1 text-gray-400 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400 transition-colors"
+                    className="p-1 text-gray-400 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400 transition-colors cursor-pointer"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -143,9 +200,25 @@ export default function SavedComponentsList({ onLoadComponent }: SavedComponents
                   </button>
                 </div>
 
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-3 line-clamp-2">
-                  {component.prompt || 'No description'}
-                </p>
+                {editing?.id === component.id && editing?.field === 'prompt' ? (
+                  <textarea
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    onBlur={handleSaveEdit}
+                    className="w-full mb-3 px-2 py-1 text-sm bg-white dark:bg-gray-700 border border-blue-300 dark:border-blue-600 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                    rows={2}
+                    autoFocus
+                  />
+                ) : (
+                  <p
+                    className="text-sm text-gray-500 dark:text-gray-400 mb-3 line-clamp-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded px-1 -mx-1"
+                    onClick={() => handleStartEdit(component.id, 'prompt', component.prompt)}
+                    title="Click to edit description"
+                  >
+                    {component.prompt || 'Click to add description'}
+                  </p>
+                )}
 
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-gray-400 dark:text-gray-500">
@@ -153,7 +226,7 @@ export default function SavedComponentsList({ onLoadComponent }: SavedComponents
                   </span>
                   <button
                     onClick={() => onLoadComponent(component)}
-                    className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors"
+                    className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
                   >
                     Load
                   </button>
@@ -177,13 +250,13 @@ export default function SavedComponentsList({ onLoadComponent }: SavedComponents
             <div className="flex gap-3 justify-end">
               <button
                 onClick={() => setDeleteConfirm(null)}
-                className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleDelete(deleteConfirm)}
-                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors cursor-pointer"
               >
                 Delete
               </button>
