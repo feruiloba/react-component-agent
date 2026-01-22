@@ -19,21 +19,37 @@ export default function Editor({ loadedComponent }: EditorProps) {
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [lastPrompt, setLastPrompt] = useState(() => loadedComponent?.prompt || '');
   const [translations, setTranslations] = useState<LocalizationEntry[]>([]);
+  const [savedComponents, setSavedComponents] = useState<SavedComponent[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const db = ComponentDB.getInstance();
   const localizationDb = LocalizationDB.getInstance();
 
-  // Fetch localization data on mount
+  // Component ideas that use localization
+  const componentIdeas = [
+    { label: 'Contact Form', prompt: 'Create a contact form with name, email, and message fields. Use the t() helper with the translation keys from the AVAILABLE TRANSLATIONS to display localized text (e.g., t("form.email") returns the translated value, not the key itself).' },
+    { label: 'Navigation Bar', prompt: 'Create a responsive navigation bar with a logo placeholder and menu items. Use the t() helper with translation keys to display localized menu labels.' },
+    { label: 'Hero Section', prompt: 'Create a hero section with a welcome title, description, and call-to-action button. Use the t() helper with translation keys to display the localized text values.' },
+    { label: 'Footer', prompt: 'Create a footer with copyright text, navigation links, and social media placeholders. Use the t() helper with translation keys for localized text.' },
+    { label: 'Login Form', prompt: 'Create a login form with email, password fields, and a submit button. Use the t() helper with translation keys to show localized labels and button text.' },
+    { label: 'Alert Banner', prompt: 'Create a dismissible alert/notification banner component. Use the t() helper with translation keys for the localized message and close button text.' },
+  ];
+
+  // Fetch localization data and saved components on mount
   useEffect(() => {
-    const fetchTranslations = async () => {
+    const fetchData = async () => {
       try {
-        const data = await localizationDb.getAll();
-        setTranslations(data);
+        const [translationsData, componentsData] = await Promise.all([
+          localizationDb.getAll(),
+          db.getAll()
+        ]);
+        setTranslations(translationsData);
+        setSavedComponents(componentsData);
       } catch (error) {
-        console.error('Failed to fetch translations:', error);
+        console.error('Failed to fetch data:', error);
       }
     };
-    fetchTranslations();
+    fetchData();
   }, []);
 
   // Auto-scroll to bottom when messages change
@@ -132,6 +148,38 @@ export default function Editor({ loadedComponent }: EditorProps) {
     await handleSave();
   };
 
+  const handleUseIdea = (prompt: string) => {
+    setInput(prompt);
+    // Resize textarea to fit content after state update
+    setTimeout(() => {
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+        textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 128) + 'px';
+        textareaRef.current.focus();
+      }
+    }, 0);
+  };
+
+  const handleQuickLoad = (component: SavedComponent) => {
+    setCurrentComponent(component.code || '');
+    setComponentName(component.name || '');
+    setCurrentComponentId(component.id || null);
+    setLastPrompt(component.prompt || '');
+    setMessages([]);
+  };
+
+  const handleStartOver = () => {
+    setMessages([]);
+    setCurrentComponent('');
+    setComponentName('');
+    setCurrentComponentId(null);
+    setLastPrompt('');
+    setInput('');
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+    }
+  };
+
   // Extract React component code from AI responses
   useEffect(() => {
     const lastMessage = messages[messages.length - 1];
@@ -174,9 +222,9 @@ export default function Editor({ loadedComponent }: EditorProps) {
   return (
     <div className="flex h-full">
       {/* Chat Section */}
-      <div className="w-1/2 flex flex-col relative">
+      <div className="w-1/2 flex flex-col">
         {/* Scrollable Messages Area */}
-        <div className="flex-1 overflow-y-auto p-6 pb-32">
+        <div className="flex-1 overflow-y-auto p-6">
           <div className="max-w-2xl mx-auto">
             <div className="mb-8">
               <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
@@ -186,18 +234,6 @@ export default function Editor({ loadedComponent }: EditorProps) {
                 Describe the React component you want to create, and I&apos;ll build it for you with a live preview. (Beta - may take a tries to get a successful preview.)
               </p>
             </div>
-            
-            {messages.length === 0 && (
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6 mb-6">
-                <h3 className="font-semibold text-gray-900 dark:text-white mb-3">Try these examples:</h3>
-                <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                  <div>• &quot;Create a modern button component with hover effects&quot;</div>
-                  <div>• &quot;Build a user profile card with avatar and social links&quot;</div>
-                  <div>• &quot;Make a responsive navigation menu&quot;</div>
-                  <div>• &quot;Design a pricing card component&quot;</div>
-                </div>
-              </div>
-            )}
             
             {messages.map(message => (
               <div key={message.id} className="mb-6">
@@ -228,12 +264,65 @@ export default function Editor({ loadedComponent }: EditorProps) {
           </div>
         </div>
         
-        {/* Fixed Chat Input */}
-        <div className="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 p-6">
+        {/* Chat Input */}
+        <div className="flex-shrink-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 p-4">
           <div className="max-w-2xl mx-auto">
+            {/* Quick Actions Panel */}
+            <div className="mb-3 flex gap-4 items-start">
+              {/* Component Ideas */}
+              <div className="flex-1">
+                <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Quick Ideas</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {componentIdeas.map((idea) => (
+                    <button
+                      key={idea.label}
+                      onClick={() => handleUseIdea(idea.prompt)}
+                      className="px-2 py-1 text-xs bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 rounded-md hover:bg-purple-100 dark:hover:bg-purple-900/40 transition-colors cursor-pointer"
+                    >
+                      {idea.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Saved Components */}
+              {savedComponents.length > 0 && (
+                <div className="flex-1">
+                  <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Saved Components</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {savedComponents.slice(0, 6).map((component) => (
+                      <button
+                        key={component.id}
+                        onClick={() => handleQuickLoad(component)}
+                        className="px-2 py-1 text-xs bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded-md hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors cursor-pointer truncate max-w-[120px]"
+                        title={component.name}
+                      >
+                        {component.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Start Over */}
+              {(messages.length > 0 || currentComponent) && (
+                <button
+                  onClick={handleStartOver}
+                  className="flex items-center gap-1 px-2 py-1 text-xs text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                  title="Clear chat and preview"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  Start Over
+                </button>
+              )}
+            </div>
+
             <form onSubmit={handleSubmit}>
               <div className="relative flex items-end bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-200">
                 <textarea
+                  ref={textareaRef}
                   className="flex-1 px-6 py-4 bg-transparent text-lg placeholder-zinc-500 dark:placeholder-zinc-400 focus:outline-none resize-none min-h-[56px] max-h-32 overflow-y-auto"
                   value={input}
                   placeholder="Describe the React component you want to create..."
