@@ -3,21 +3,82 @@
 import { useChat } from '@ai-sdk/react';
 import { useState, useEffect } from 'react';
 import ComponentPreview from './ComponentPreview';
+import { ComponentDB, SavedComponent } from '../lib/database';
 
-export default function Editor() {
+interface EditorProps {
+  loadedComponent?: SavedComponent | null;
+  onComponentLoaded?: () => void;
+}
+
+export default function Editor({ loadedComponent, onComponentLoaded }: EditorProps) {
   const [input, setInput] = useState('');
   const { messages, sendMessage } = useChat();
   const [currentComponent, setCurrentComponent] = useState<string>('');
+  const [componentName, setComponentName] = useState('');
+  const [currentComponentId, setCurrentComponentId] = useState<string | null>(null);
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [lastPrompt, setLastPrompt] = useState('');
+  const db = ComponentDB.getInstance();
   
+  // Load component when passed via props
+  useEffect(() => {
+    if (loadedComponent) {
+      setCurrentComponent(loadedComponent.code);
+      setComponentName(loadedComponent.name);
+      setCurrentComponentId(loadedComponent.id);
+      setLastPrompt(loadedComponent.prompt);
+      onComponentLoaded?.();
+    }
+  }, [loadedComponent, onComponentLoaded]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (input.trim()) {
-
-      sendMessage({ 
-        text: `${input}` 
+      setLastPrompt(input);
+      sendMessage({
+        text: `${input}`
       });
       setInput('');
     }
+  };
+
+  const generateId = () => Date.now().toString() + Math.random().toString(36).substring(2, 11);
+
+  const handleSave = async () => {
+    if (!componentName.trim()) return;
+
+    try {
+      await db.create({
+        id: generateId(),
+        name: componentName.trim(),
+        code: currentComponent,
+        prompt: lastPrompt
+      });
+      setShowSaveDialog(false);
+      setCurrentComponentId(null);
+    } catch (error) {
+      console.error('Failed to save component:', error);
+    }
+  };
+
+  const handleUpdate = async () => {
+    if (!currentComponentId || !componentName.trim()) return;
+
+    try {
+      await db.update(currentComponentId, {
+        name: componentName.trim(),
+        code: currentComponent,
+        prompt: lastPrompt
+      });
+      setShowSaveDialog(false);
+    } catch (error) {
+      console.error('Failed to update component:', error);
+    }
+  };
+
+  const handleSaveAsNew = async () => {
+    setCurrentComponentId(null);
+    await handleSave();
   };
 
   // Extract React component code from AI responses
@@ -25,16 +86,35 @@ export default function Editor() {
     const lastMessage = messages[messages.length - 1];
     if (lastMessage && lastMessage.role === 'assistant') {
       const text = lastMessage.parts.find(part => part.type === 'text')?.text || '';
-      
-      // Look for React component code in code blocks
-      const codeBlockRegex = /```(?:tsx?|jsx?|react)?\n([\s\S]*?)\n```/g;
+
+      // Look for React component code in code blocks - more flexible regex
+      // Handles: ```tsx\n...\n```, ```jsx...\n```, ```\n...```, etc.
+      const codeBlockRegex = /```(?:tsx?|jsx?|react|javascript|typescript)?\s*\n?([\s\S]*?)```/g;
       const matches = [...text.matchAll(codeBlockRegex)];
-      
+
       if (matches.length > 0) {
-        // Get the last code block (most recent component)
-        const componentCode = matches[matches.length - 1][1];
-        if (componentCode.includes('export default') || componentCode.includes('function') || componentCode.includes('const')) {
-          setCurrentComponent(componentCode);
+        // Find the best match - prefer code with React component patterns
+        let bestMatch = '';
+        for (const match of matches) {
+          const code = match[1].trim();
+          // Prioritize code that looks like a React component
+          if (code.includes('export default') && (code.includes('return') || code.includes('=>'))) {
+            bestMatch = code;
+            break;
+          }
+          // Fall back to any code with React patterns
+          if (!bestMatch && (code.includes('function') || code.includes('const')) && code.includes('return')) {
+            bestMatch = code;
+          }
+        }
+
+        // If no good match found, use the last code block
+        if (!bestMatch && matches.length > 0) {
+          bestMatch = matches[matches.length - 1][1].trim();
+        }
+
+        if (bestMatch) {
+          setCurrentComponent(bestMatch);
         }
       }
     }
@@ -149,9 +229,89 @@ export default function Editor() {
       </div>
 
       {/* Preview Section */}
-      <div className="w-1/2 border-l border-gray-200 dark:border-gray-700">
-        <ComponentPreview componentCode={currentComponent} />
+      <div className="w-1/2 border-l border-gray-200 dark:border-gray-700 flex flex-col">
+        {/* Preview Header with Save Button */}
+        {currentComponent && (
+          <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Component Preview
+            </span>
+            <button
+              onClick={() => setShowSaveDialog(true)}
+              className="flex items-center gap-2 px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+              </svg>
+              Save Component
+            </button>
+          </div>
+        )}
+        <div className="flex-1">
+          <ComponentPreview componentCode={currentComponent} />
+        </div>
       </div>
+
+      {/* Save Dialog Modal */}
+      {showSaveDialog && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md mx-4">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+              {currentComponentId ? 'Update Component' : 'Save Component'}
+            </h2>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Component Name
+              </label>
+              <input
+                type="text"
+                value={componentName}
+                onChange={(e) => setComponentName(e.target.value)}
+                placeholder="e.g., Modern Button, Profile Card..."
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                autoFocus
+              />
+            </div>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => {
+                  setShowSaveDialog(false);
+                  if (!currentComponentId) setComponentName('');
+                }}
+                className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              {currentComponentId ? (
+                <>
+                  <button
+                    onClick={handleSaveAsNew}
+                    disabled={!componentName.trim()}
+                    className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                  >
+                    Save as New
+                  </button>
+                  <button
+                    onClick={handleUpdate}
+                    disabled={!componentName.trim()}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed transition-colors"
+                  >
+                    Update
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={handleSave}
+                  disabled={!componentName.trim()}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed transition-colors"
+                >
+                  Save
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
