@@ -32,11 +32,11 @@ export default function LocalizationTable() {
 
   const handleSave = async () => {
     if (!editingCell) return;
-    
+
     try {
       await db.update(editingCell.entryId, editingCell.field, editValue);
-      setEntries(prev => prev.map(entry => 
-        entry.id === editingCell.entryId 
+      setEntries(prev => prev.map(entry =>
+        entry.id === editingCell.entryId
           ? { ...entry, [editingCell.field]: editValue }
           : entry
       ));

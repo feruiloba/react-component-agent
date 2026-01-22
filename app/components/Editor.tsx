@@ -7,9 +7,10 @@ import { ComponentDB, LocalizationDB, SavedComponent, LocalizationEntry } from '
 
 interface EditorProps {
   loadedComponent?: SavedComponent | null;
+  isActive?: boolean;
 }
 
-export default function Editor({ loadedComponent }: EditorProps) {
+export default function Editor({ loadedComponent, isActive = true }: EditorProps) {
   const [input, setInput] = useState('');
   const { messages, sendMessage, setMessages } = useChat();
   // Initialize state from loadedComponent if provided (for when component mounts with data)
@@ -19,6 +20,7 @@ export default function Editor({ loadedComponent }: EditorProps) {
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [lastPrompt, setLastPrompt] = useState(() => loadedComponent?.prompt || '');
   const [translations, setTranslations] = useState<LocalizationEntry[]>([]);
+  const [translationsLoaded, setTranslationsLoaded] = useState(false);
   const [savedComponents, setSavedComponents] = useState<SavedComponent[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -35,8 +37,14 @@ export default function Editor({ loadedComponent }: EditorProps) {
     { label: 'Alert Banner', prompt: 'Create a dismissible alert/notification banner component. Use the t() helper with translation keys for the localized message and close button text.' },
   ];
 
-  // Fetch localization data and saved components on mount
+  // Fetch data on mount and when becoming active
+  const prevIsActive = useRef(false);
   useEffect(() => {
+    const shouldFetch = !translationsLoaded || (isActive && !prevIsActive.current);
+    prevIsActive.current = isActive;
+
+    if (!shouldFetch) return;
+
     const fetchData = async () => {
       try {
         const [translationsData, componentsData] = await Promise.all([
@@ -45,12 +53,13 @@ export default function Editor({ loadedComponent }: EditorProps) {
         ]);
         setTranslations(translationsData);
         setSavedComponents(componentsData);
+        setTranslationsLoaded(true);
       } catch (error) {
         console.error('Failed to fetch data:', error);
       }
     };
     fetchData();
-  }, []);
+  }, [isActive, translationsLoaded]);
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {

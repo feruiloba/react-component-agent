@@ -125,6 +125,7 @@ if (typeof window !== 'undefined') {
   // Create a simple App component that renders the user's component
   const appCode = `import React from 'react';
 import Component from './Component';
+import { t } from './translations';
 
 export default function App() {
   const demoProps = {
@@ -152,7 +153,8 @@ export default function App() {
     text: 'Demo text',
     name: 'Demo Name',
     value: 'Demo Value',
-    locale: '${currentLocale}'
+    locale: '${currentLocale}',
+    t: t
   };
 
   try {
@@ -185,7 +187,7 @@ export default function App() {
       
       <div className="flex-1 min-h-0" style={{ height: '100%', width: '100%' }}>
         <SandpackProvider
-          key={`${displayCode}-${currentLocale}`}
+          key={`${displayCode}-${translationsCode}`}
           template="react"
           theme="light"
           files={{

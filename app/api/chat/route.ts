@@ -56,6 +56,7 @@ Your components will be rendered in a preview environment with these available p
 - \`name\`: Name property
 - \`value\`: Value property
 - \`locale\`: Current locale code ('en', 'es', 'fr', 'de', 'ja', 'zh')
+- \`t\`: Translation function - use \`t('key')\` to get localized text
 
 Your component will be rendered as: \`<Component {...demoProps} />\`
 
@@ -70,14 +71,16 @@ Your component will be rendered as: \`<Component {...demoProps} />\`
 Components MUST use the provided translation keys when available:
 - The user provides TRANSLATION KEYS with English values (e.g., \`"form.email": "Email Address"\`)
 - When translation keys are provided, use them for ALL text content (buttons, labels, titles, etc.)
-- Import the \`t\` function from './translations' - it handles locale switching automatically
+- The \`t\` function is passed as a prop - use \`{ t }\` in your component parameters
 - Supported locales: en, es, fr, de, ja, zh
 
-When translation keys are provided, import and use the t() helper:
+When translation keys are provided, use the t prop:
 \`\`\`
-import { t } from './translations';
+export default function MyComponent({ t }) {
+  return <button>{t('button.submit')}</button>;
+}
 \`\`\`
-Then use \`{t('form.email')}\` for text content. The t() function automatically returns the correct translation for the current locale.
+The t() function automatically returns the correct translation for the current locale.
 
 ## Technical Guidelines
 1. Create functional components using modern React patterns (hooks)
@@ -92,14 +95,13 @@ Then use \`{t('form.email')}\` for text content. The t() function automatically 
 - For buttons: Use \`children\` as button text and \`onClick\` for click handlers
 - For cards: Use \`title\` and \`description\` for content
 - For forms: Use \`placeholder\` for input placeholders
-- For localization: Use \`locale\` prop and listen for locale change messages
+- For localization: Use \`t\` prop for translations, e.g., \`{ t }\` then \`{t('key')}\`
 
 ## Example Component (with translations)
 \`\`\`jsx
 import React from 'react';
-import { t } from './translations';
 
-export default function ContactForm() {
+export default function ContactForm({ t }) {
   return (
     <div className="p-6 max-w-md mx-auto bg-white rounded-lg shadow">
       <h2 className="text-xl font-bold mb-4">{t('welcome.title')}</h2>

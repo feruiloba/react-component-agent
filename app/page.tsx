@@ -31,7 +31,7 @@ export default function Home() {
       <main className="flex-1 ml-64 h-screen overflow-hidden">
         {/* Keep Editor mounted to preserve state, just hide it */}
         <div className={currentPage === 'editor' ? 'h-full' : 'hidden'}>
-          <Editor loadedComponent={loadedComponent} />
+          <Editor loadedComponent={loadedComponent} isActive={currentPage === 'editor'} />
         </div>
         {currentPage === 'localization' && <LocalizationTable />}
         {currentPage === 'components' && (

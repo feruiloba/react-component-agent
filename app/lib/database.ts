@@ -264,10 +264,10 @@ export async function getAllLocalizations(): Promise<LocalizationEntry[]> {
   if (!db) {
     await initializeDatabase();
   }
-  
+
   const result = db!.exec('SELECT * FROM localizations ORDER BY key');
   if (result.length === 0) return [];
-  
+
   return result[0].values.map(row => ({
     id: row[0] as string,
     key: row[1] as string,
