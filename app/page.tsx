@@ -29,9 +29,10 @@ export default function Home() {
       <SideNav currentPage={currentPage} onPageChange={handlePageChange} />
 
       <main className="flex-1 ml-64 h-screen overflow-hidden">
-        {currentPage === 'editor' && (
+        {/* Keep Editor mounted to preserve state, just hide it */}
+        <div className={currentPage === 'editor' ? 'h-full' : 'hidden'}>
           <Editor loadedComponent={loadedComponent} />
-        )}
+        </div>
         {currentPage === 'localization' && <LocalizationTable />}
         {currentPage === 'components' && (
           <SavedComponentsList onLoadComponent={handleLoadComponent} />

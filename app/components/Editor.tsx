@@ -11,7 +11,7 @@ interface EditorProps {
 
 export default function Editor({ loadedComponent }: EditorProps) {
   const [input, setInput] = useState('');
-  const { messages, sendMessage } = useChat();
+  const { messages, sendMessage, setMessages } = useChat();
   // Initialize state from loadedComponent if provided (for when component mounts with data)
   const [currentComponent, setCurrentComponent] = useState<string>(() => loadedComponent?.code || '');
   const [componentName, setComponentName] = useState(() => loadedComponent?.name || '');
@@ -42,8 +42,10 @@ export default function Editor({ loadedComponent }: EditorProps) {
       setComponentName(loadedComponent.name || '');
       setCurrentComponentId(loadedComponent.id || null);
       setLastPrompt(loadedComponent.prompt || '');
+      // Clear chat history when loading a new component
+      setMessages([]);
     }
-  }, [loadedComponent]);
+  }, [loadedComponent, setMessages]);
 
   // Format translations for the AI
   const formatTranslationsForAI = () => {
