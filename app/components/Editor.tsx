@@ -34,8 +34,9 @@ export default function Editor({ loadedComponent }: EditorProps) {
     e.preventDefault();
     if (input.trim()) {
       setLastPrompt(input);
-      // Include current component as context if one exists
-      const messageText = currentComponent
+      // Include current component as context only if chat is empty (e.g., component was just loaded)
+      const needsContext = currentComponent && messages.length === 0;
+      const messageText = needsContext
         ? `Here is my current component:\n\n\`\`\`jsx\n${currentComponent}\n\`\`\`\n\nUser request: ${input}`
         : input;
       sendMessage({
